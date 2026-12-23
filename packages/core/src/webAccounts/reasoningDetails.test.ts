@@ -34,9 +34,9 @@ function played(answers: unknown[][]) {
 }
 
 const thought = (...details: unknown[]) => ({ choices: [{ delta: { reasoning_details: details } }] });
+const STOCK = { name: 'stock', arguments: '{"q":"calm"}' };
 const called = (...ids: string[]) => ({ choices: [{
-  delta: { tool_calls: ids.map((id, index) => ({ index, id, function: { name: 'stock', arguments: '{"q":"calm"}' } })) },
-  finish_reason: 'tool_calls',
+  delta: { tool_calls: ids.map((id, index) => ({ index, id, function: STOCK })) }, finish_reason: 'tool_calls',
 }] });
 const SAID = [{ choices: [{ delta: { content: 'Three left.' }, finish_reason: 'stop' }] }];
 
