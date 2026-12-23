@@ -128,6 +128,8 @@ export class WebAccountSource {
     const held = this.store.read();
     const account = held ? this.accounts.get(held.account) : undefined;
     if (!account) {
+      // A session keeps the reasoning of its answers (reasoningDetails.ts), which is not the next account's.
+      this.sessions.clear();
       const free = this.free?.state();
       return {
         status: 'noWallet',

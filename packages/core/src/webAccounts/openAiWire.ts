@@ -48,7 +48,7 @@ export interface Chunk {
       content?: string | null;
       refusal?: string | null;
       tool_calls?: ToolCallDelta[];
-      reasoning_details?: ReasoningDetail[] | null;
+      reasoning_details?: unknown;
     };
     finish_reason?: string | null;
   }[];
@@ -200,9 +200,7 @@ export class AnswerAssembly {
     this.usage = chunk.usage ?? this.usage;
     const choice = chunk.choices?.[0];
     this.reason = choice?.finish_reason || this.reason;
-    for (const piece of choice?.delta?.reasoning_details ?? []) {
-      addReasoning(this.reasoning, piece);
-    }
+    addReasoning(this.reasoning, choice?.delta?.reasoning_details);
     for (const delta of choice?.delta?.tool_calls ?? []) {
       const partial = this.partialOf(delta);
       partial.id ||= delta.id ?? '';

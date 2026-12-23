@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import { runConversation } from '../toolLoop.ts';
 import type { ChatMessage, ToolSource } from '../types.ts';
 import { webSession } from './openAiCompatibleSession.ts';
+import { WebAccountSource } from './webAccountSource.ts';
+import { WebAccountStore } from './webAccountStore.ts';
 
 interface SentMessage {
   role: string;
@@ -98,4 +100,59 @@ test('a call the session has no reasoning for goes back without any', async () =
   ] });
   const assistants = sent[1].filter((message) => message.role === 'assistant');
   assert.deepEqual(assistants.map((message) => Object.hasOwn(message, 'reasoning_details')), [false, false]);
+});
+
+test('calls that cannot be told apart go back without reasoning, never with another answer\'s', async () => {
+  const block = (text: string) => ({ type: 'reasoning.text', text, signature: `sig ${text}`, index: 0 });
+  for (const second of [[thought(block('second')), called('reused')], [called('reused')]]) {
+    const { session, sent } = played([[thought(block('first')), called('reused')], second, SAID]);
+    await runConversation({ session, tools: TOOLS, messages: [QUESTION] });
+    assert.deepEqual(reasoningSent(sent[1]), [[block('first')]]);
+    assert.deepEqual(reasoningSent(sent[2]), [undefined, undefined]);
+  }
+});
+
+test('reasoning the session cannot read is left out, and the answer goes on', async () => {
+  const good = { type: 'reasoning.text', text: 'Check the stock.', signature: null, index: 0 };
+  const unread = [null, 'text', {}, { type: 'reasoning.text', text: { words: 'x' } }];
+  const { session, sent } = played([
+    [thought(...unread, good), { choices: [{ delta: { reasoning_details: { type: 'x' } } }] }, called('call_1')], SAID,
+  ]);
+  const added = await runConversation({ session, tools: TOOLS, messages: [QUESTION] });
+  assert.equal(added.at(-1)?.content, 'Three left.');
+  assert.deepEqual(reasoningSent(sent[1]), [[good]]);
+});
+
+test('the reasoning of a signed out account is not sent under the next one', async () => {
+  const sent: { key: string | null; body: string }[] = [];
+  const call = { index: 0, id: 'call_1', function: { name: 'stock', arguments: '{}' } };
+  const delta = { reasoning_details: [{ type: 'reasoning.text', text: 'Of the first account' }], tool_calls: [call] };
+  const answer = `data: ${JSON.stringify({ choices: [{ delta, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`;
+  const values = new Map<string, string>();
+  const store = new WebAccountStore({
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
+  });
+  const page = new WebAccountSource({ options: {}, onChange: () => undefined, store, fetch: async (url, init) => {
+    if (!url.endsWith('/chat/completions')) {
+      return Response.json({});
+    }
+    sent.push({ key: new Headers(init.headers).get('authorization'), body: String(init.body) });
+    return new Response(answer);
+  } });
+  const ask = async (messages: ChatMessage[]) => {
+    const state = page.state();
+    assert.ok(state.status === 'connected');
+    return (await state.session.chat({ messages })).message;
+  };
+  store.save({ account: 'openrouter', key: 'first' });
+  const history = [QUESTION, await ask([QUESTION]),
+    { role: 'tool' as const, toolCallId: 'call_1', name: 'stock', content: '3' }];
+  await page.signOut();
+  assert.equal(page.state().status, 'noWallet');
+  store.save({ account: 'openrouter', key: 'second' });
+  await ask(history);
+  assert.equal(sent[1].key, 'Bearer second');
+  assert.doesNotMatch(sent[1].body, /Of the first account/);
 });
