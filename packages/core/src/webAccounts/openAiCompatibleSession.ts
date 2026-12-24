@@ -32,6 +32,9 @@ export interface WebSessionConfig {
   onRefused: (refused: WebCredential) => void;
   headers?: Record<string, string>;
   fetch?: HttpFetch;
+  // Whether another provider may answer the next call, as behind the free answers. Reasoning stays with the model that
+  // wrote it, so such a session sends none back.
+  mixesProviders?: boolean;
 }
 
 // The characters of a refusal's body read for its message.
@@ -56,7 +59,10 @@ function providerCodeOf(detail: ProviderError | undefined): string | undefined {
 // The message OpenRouter and the plan gateway both put in `error.message`, or the start of the body, and
 // the code of `providerCodeOf`, by which the chat tells a plan without a subscription from other refusals.
 async function refusalOf(config: WebSessionConfig, response: Response): Promise<WalletRequestError> {
-  const text = (await response.text().catch(() => '')).slice(0, 4096);
+  // The whole body is parsed: a JSON refusal cut first stops parsing, and its message and code are lost.
+  // OpenRouter's content policy 403 carries the provider's whole payload in `metadata.raw`, for which its docs
+  // give no limit (https://openrouter.ai/docs/api/reference/errors-and-debugging).
+  const text = await response.text().catch(() => '');
   let message = text.slice(0, ERROR_DETAIL_LENGTH);
   let code: string | undefined;
   try {
@@ -120,7 +126,7 @@ function silentProvider(config: WebSessionConfig, started: boolean): WalletReque
 // well.
 interface ChatCall {
   config: WebSessionConfig;
-  reasoning: SessionReasoning;
+  reasoning?: SessionReasoning;
   request: ChatRequest;
   silence: ProviderSilence;
 }
@@ -192,7 +198,7 @@ function brokenStream(config: WebSessionConfig, failure: unknown, started: boole
 const NO_FINISH_SIGNAL = 'the answer ended without a finish signal';
 
 async function chat(
-  config: WebSessionConfig, reasoning: SessionReasoning, request: ChatRequest,
+  config: WebSessionConfig, reasoning: SessionReasoning | undefined, request: ChatRequest,
 ): Promise<ChatResponse> {
   const silence = new ProviderSilence(request.signal);
   const call = { config, reasoning, request, silence };
@@ -229,8 +235,8 @@ async function streamedAnswer(
       throw brokenStream(config, new Error(NO_FINISH_SIGNAL), started);
     }
     start();
-    const whole = answer.response();
-    reasoning.write(whole.message.toolCalls, answer.reasoning);
+    const whole = answer.response(request.messages);
+    reasoning?.write(whole.message.toolCalls, answer.reasoning);
     return whole;
   } catch (failure) {
     if (silence.expired && !request.signal?.aborted) {
@@ -246,6 +252,6 @@ async function streamedAnswer(
 }
 
 export function webSession(config: WebSessionConfig): ProviderSession {
-  const reasoning = new SessionReasoning();
+  const reasoning = config.mixesProviders ? undefined : new SessionReasoning();
   return { providerId: config.providerId, model: config.model, chat: (request) => chat(config, reasoning, request) };
 }

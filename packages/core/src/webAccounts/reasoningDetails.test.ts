@@ -16,7 +16,7 @@ interface SentMessage {
 }
 
 // An OpenRouter session whose provider answers each call with the next list of chunks, and the messages it was sent.
-function played(answers: unknown[][]) {
+function played(answers: unknown[][], mixesProviders = false) {
   const sent: SentMessage[][] = [];
   const session = webSession({
     providerId: 'openrouter',
@@ -26,6 +26,7 @@ function played(answers: unknown[][]) {
     credential: async () => ({ account: 'openrouter', key: 'key-1' }),
     renew: async () => null,
     onRefused: () => undefined,
+    mixesProviders,
     fetch: async (_url, init) => {
       sent.push((JSON.parse(String(init.body)) as { messages: SentMessage[] }).messages);
       const events = answers.shift()!.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
@@ -102,14 +103,38 @@ test('a call the session has no reasoning for goes back without any', async () =
   assert.deepEqual(assistants.map((message) => Object.hasOwn(message, 'reasoning_details')), [false, false]);
 });
 
-test('calls that cannot be told apart go back without reasoning, never with another answer\'s', async () => {
+test('two conversations whose calls cannot be told apart send no reasoning, the other\'s included', async () => {
   const block = (text: string) => ({ type: 'reasoning.text', text, signature: `sig ${text}`, index: 0 });
-  for (const second of [[thought(block('second')), called('reused')], [called('reused')]]) {
-    const { session, sent } = played([[thought(block('first')), called('reused')], second, SAID]);
-    await runConversation({ session, tools: TOOLS, messages: [QUESTION] });
-    assert.deepEqual(reasoningSent(sent[1]), [[block('first')]]);
-    assert.deepEqual(reasoningSent(sent[2]), [undefined, undefined]);
+  for (const second of [[thought(block('second')), called('same')], [called('same')]]) {
+    const { session, sent } = played([[thought(block('first')), called('same')], second, SAID, SAID]);
+    const histories: ChatMessage[][] = [];
+    for (const question of ['Is Piranesi in stock?', 'Is Circe in stock?']) {
+      const asked: ChatMessage = { role: 'user', content: question };
+      const { message } = await session.chat({ messages: [asked] });
+      histories.push([asked, message, { role: 'tool', toolCallId: 'same', name: 'stock', content: '3' }]);
+    }
+    for (const messages of histories) {
+      await session.chat({ messages });
+    }
+    assert.deepEqual([sent[2], sent[3]].map(reasoningSent), [[undefined], [undefined]]);
   }
+});
+
+test('a call id the model gives twice in a conversation keeps the reasoning of each call', async () => {
+  const block = (text: string) => ({ type: 'reasoning.text', text, signature: `sig ${text}`, index: 0 });
+  const { session, sent } = played([
+    [thought(block('first')), called('reused')], [thought(block('second')), called('reused')], SAID,
+  ]);
+  await runConversation({ session, tools: TOOLS, messages: [QUESTION] });
+  assert.deepEqual(reasoningSent(sent[2]), [[block('first')], [block('second')]]);
+});
+
+test('a session whose next call another provider may answer sends no reasoning back', async () => {
+  const { session, sent } = played([
+    [thought({ type: 'reasoning.text', text: 'Check the stock.', index: 0 }), called('call_1')], SAID,
+  ], true);
+  await runConversation({ session, tools: TOOLS, messages: [QUESTION] });
+  assert.deepEqual(reasoningSent(sent[1]), [undefined]);
 });
 
 test('reasoning the session cannot read is left out, and the answer goes on', async () => {

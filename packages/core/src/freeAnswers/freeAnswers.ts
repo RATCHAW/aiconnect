@@ -161,7 +161,7 @@ export class FreeAnswers {
     this.chatSession ??= webSession({
       providerId: 'tensorpass', providerName: NAME, model: MODEL, endpoint: `${this.gateway}/_plan/free/chat`,
       credential: async () => null, renew: async () => null, onRefused: () => undefined,
-      fetch: (input, init) => this.chat(input, init),
+      fetch: (input, init) => this.chat(input, init), mixesProviders: true,
     });
     return this.chatSession;
   }
