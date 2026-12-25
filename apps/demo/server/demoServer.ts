@@ -10,7 +10,9 @@ import type { Connect, Plugin } from 'vite';
 import { serveApproval, serveShopActions } from './approval/approvalRoutes.ts';
 import { handleMcp } from './bookMcpServer.ts';
 
-const ELEMENTS_SCRIPTS = new Set(['/aiconnect-elements.js', '/aiconnect-pdf.js', '/aiconnect-pcm-worklet.js']);
+const ELEMENTS_SCRIPTS = new Set([
+  '/aiconnect-elements.js', '/aiconnect-mcp.js', '/aiconnect-pdf.js', '/aiconnect-pcm-worklet.js',
+]);
 const require = createRequire(import.meta.url);
 
 // Read on each request, so a fresh `npm run build -w @tensorpass/aiconnect-elements` shows on reload.

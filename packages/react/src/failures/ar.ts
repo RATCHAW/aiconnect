@@ -4,15 +4,15 @@ import type { FailureMessages } from './failureMessages.ts';
 
 export const arFailures: FailureMessages = {
   codes: {
-    plan_inactive: 'خطة TensorPass الخاصة بك غير مفعّلة. اختر خطة في {wallet} لمواصلة استخدامها.',
-    plan_budget_spent: 'استهلكت خطة TensorPass الخاصة بك ميزانية هذا الشهر. انتقل إلى خطة أكبر في {wallet}، أو '
+    plan_inactive: 'اشتراكك في TensorPass غير مفعّل. افتح {wallet} واختر اشتراكًا لمواصلة استخدامه.',
+    plan_budget_spent: 'استهلك اشتراكك في TensorPass ميزانية هذا الشهر. افتح {wallet} وانتقل إلى اشتراك أكبر، أو '
       + 'انتظر الشهر القادم.',
-    plan_level_not_included: 'لا تشمل خطة TensorPass الخاصة بك هذا المستوى من الذكاء. اختر مستوى آخر في {wallet}، '
-      + 'أو انتقل إلى خطة أكبر.',
+    plan_level_not_included: 'لا يشمل اشتراكك في TensorPass هذا المستوى من الذكاء. اختر مستوى آخر في {wallet}، '
+      + 'أو انتقل إلى اشتراك أكبر.',
     free_used: 'لقد استخدمت الإجابات المجانية على هذا الموقع. سجّل الدخول لمواصلة السؤال.',
     free_busy: 'الإجابات المجانية متوقفة على هذا الموقع لهذا اليوم. سجّل الدخول لمواصلة السؤال.',
     free_refused: 'الإجابات المجانية غير متوفرة هنا. سجّل الدخول لمواصلة السؤال.',
-    free_week_used: 'لقد استخدمت الإجابات المجانية لهذا الأسبوع. اختر خطة TensorPass لمواصلة السؤال.',
+    free_week_used: 'لقد استخدمت الإجابات المجانية لهذا الأسبوع. اختر اشتراكًا في TensorPass لمواصلة السؤال.',
     account_signed_out: 'سجّل {account} خروجك. سجّل الدخول إلى {account} مرة أخرى في {wallet}، ثم حاول مرة أخرى.',
     account_key_invalid: 'رفض {account} مفتاح الوصول الخاص بك. استبدله في {wallet}، ثم حاول مرة أخرى.',
     account_no_credit: 'لم يبقَ رصيد في حساب {account} الخاص بك. أضف رصيدًا لدى {account}، أو اختر حسابًا آخر في '
@@ -53,10 +53,10 @@ export const arFailures: FailureMessages = {
     wallet_stopped: 'توقف TensorPass عن الاستجابة على هذا الهاتف. افتح TensorPass، ثم حاول مرة أخرى.',
   },
   web: {
-    plan_inactive: 'خطة TensorPass الخاصة بك غير مفعّلة. اختر خطة لمواصلة استخدامها.',
-    plan_budget_spent: 'استهلكت خطة TensorPass الخاصة بك ميزانية هذا الشهر. انتقل إلى خطة أكبر، أو انتظر الشهر '
+    plan_inactive: 'اشتراكك في TensorPass غير مفعّل. اختر اشتراكًا لمواصلة استخدامه.',
+    plan_budget_spent: 'استهلك اشتراكك في TensorPass ميزانية هذا الشهر. انتقل إلى اشتراك أكبر، أو انتظر الشهر '
       + 'القادم.',
-    plan_level_not_included: 'لا تشمل خطة TensorPass الخاصة بك هذا المستوى من الذكاء. انتقل إلى خطة أكبر '
+    plan_level_not_included: 'لا يشمل اشتراكك في TensorPass هذا المستوى من الذكاء. انتقل إلى اشتراك أكبر '
       + 'لاستخدامه.',
     account_signed_out: 'سجّل {account} خروجك. اربط الذكاء الاصطناعي الخاص بك مرة أخرى لتسجيل الدخول.',
     account_no_credit: 'لم يبقَ رصيد في حساب {account} الخاص بك. أضف رصيدًا عبر '

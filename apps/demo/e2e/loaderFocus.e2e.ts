@@ -77,19 +77,23 @@ for (const { variant, button } of OVERLAYS) {
     // The search bar is on the screen, so the script is on its way, and the stand-in stays meanwhile.
     await asked;
     await expect(standIn.locator(button)).toBeVisible();
-    // Whether the chat had drawn its own button at the moment the stand-in left.
-    const drawnFirst = standIn.evaluate((host, own) => new Promise<boolean>((resolve) => {
+    // Whether the chat had drawn its own button at the moment the stand-in left. The page watches before the script is
+    // let through, since a script that loads at once would take the stand-in away unseen.
+    const drawnFirst = await standIn.evaluateHandle((host, own) => {
       const chat = host.nextElementSibling!;
-      new MutationObserver(() => {
-        if (!host.isConnected) {
-          resolve(Boolean(chat.shadowRoot?.querySelector(own)));
-        }
-      }).observe(host.parentNode!, { childList: true });
-    }), button);
+      const left = new Promise<boolean>((resolve) => {
+        new MutationObserver(() => {
+          if (!host.isConnected) {
+            resolve(Boolean(chat.shadowRoot?.querySelector(own)));
+          }
+        }).observe(host.parentNode!, { childList: true });
+      });
+      return { left };
+    }, button);
     release();
     await expect(page.locator(`aiconnect-chat ${button}`)).toBeVisible();
     await expect(standIn).toHaveCount(0);
-    expect(await drawnFirst).toBe(true);
+    expect(await drawnFirst.evaluate(({ left }) => left)).toBe(true);
     await expect(page.locator(button)).toHaveCount(1);
   });
 }

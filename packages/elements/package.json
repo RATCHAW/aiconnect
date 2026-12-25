@@ -27,6 +27,7 @@
     "./aiconnect-elements.js": "./dist/aiconnect-elements.js",
     "./aiconnect-loader.js": "./dist/aiconnect-loader.js",
     "./aiconnect-callback.js": "./dist/aiconnect-callback.js",
+    "./aiconnect-mcp.js": "./dist/aiconnect-mcp.js",
     "./aiconnect-pdf.js": "./dist/aiconnect-pdf.js",
     "./aiconnect-pcm-worklet.js": "./dist/aiconnect-pcm-worklet.js"
   },

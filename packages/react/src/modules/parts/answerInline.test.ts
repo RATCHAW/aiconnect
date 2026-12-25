@@ -42,6 +42,44 @@ test('a bare address becomes a link labelled with its host and path, without the
   ]);
 });
 
+test('a bare address ends before the mark that closes the sentence in Amharic, Arabic, Urdu, Hindi and Chinese', () => {
+  const href = 'https://shop.example/menu';
+  const link = { kind: 'link', runs: [{ kind: 'text', text: 'shop.example/menu' }], href, address: true };
+  for (const mark of ['\u1362', '\u1363', '\u1367', '\u1361\u1361', '\u060c', '\u061b', '\u061f', '\u06d4', '\u0964',
+    '\u3002', '\uff0c', '\uff1a', '\uff01', '\uff1f']) {
+    assert.deepEqual(inlineRuns(`${href}${mark}`), [link, { kind: 'text', text: mark }], mark);
+    assert.deepEqual(inlineRuns(`${href}${mark} next`), [link, { kind: 'text', text: `${mark} next` }], mark);
+  }
+});
+
+test('a bare address ends before that mark when the text goes on with no space, as Chinese and Japanese do', () => {
+  const href = 'https://shop.example/menu';
+  const link = { kind: 'link', runs: [{ kind: 'text', text: 'shop.example/menu' }], href, address: true };
+  for (const rest of ['\uff0c\u7136\u540e\u70b9\u51fb', '\u3002\u6b21\u306b', '\u1362\u1240\u1325\u120e']) {
+    assert.deepEqual(inlineRuns(`\u8bf7\u770b${href}${rest}`), [
+      { kind: 'text', text: '\u8bf7\u770b' }, link, { kind: 'text', text: rest },
+    ], rest);
+  }
+  const escaped = 'https://zh.wikipedia.org/wiki/%E4%BD%A0%E5%A5%BD%EF%BC%8C%E6%9D%8E';
+  const [run] = inlineRuns(`${escaped}\u3002`);
+  assert.equal(run.kind === 'link' && run.href, escaped);
+});
+
+test('a wide colon inside an address, as in a title of the Chinese Wikipedia, stays part of it', () => {
+  const film = 'https://zh.wikipedia.org/wiki/\u590d\u4ec7\u8005\u8054\u76df\uff1a\u7ec8\u5c40\u4e4b\u6218';
+  const [run] = inlineRuns(`${film}\u3002`);
+  assert.equal(run.kind === 'link' && run.href, film);
+});
+
+test('the word separator of Amharic inside an address, or a mark in its angle brackets, stays part of it', () => {
+  const inside = 'https://shop.example/\u1230\u120b\u121d\u1361\u12d3\u1208\u121d';
+  const [bare] = inlineRuns(inside);
+  assert.equal(bare.kind === 'link' && bare.href, inside);
+  const ending = 'https://shop.example/menu\u1362';
+  const [angled] = inlineRuns(`<${ending}>`);
+  assert.equal(angled.kind === 'link' && angled.href, ending);
+});
+
 test('a title after a link is not part of its address, so a pair of parentheses stays whole', () => {
   const href = 'https://en.wikipedia.org/wiki/Mercury_(planet)';
   assert.deepEqual(inlineRuns(`[Mercury](${href} "planet")`), [

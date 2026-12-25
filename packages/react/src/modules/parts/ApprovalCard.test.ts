@@ -3,7 +3,8 @@
 // argument the call sends, null and an empty text included, a card the answer's Stop left open, a blocked call with
 // its reason and "Allow anyway" once the answer ended, a declined call and an expired one, a call approved on its
 // line, the card of a tool whose title is empty or holds only spaces, the factor's step with a passkey or a code, a
-// call that waits for a second person and its outcome, and the words of the card in the five languages.
+// call that waits for a second person and its outcome, the words of the card in the five languages, and when the
+// thinking line shows.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,6 +68,40 @@ test('a card that waits names the action, shows the arguments as fields and offe
   assert.ok(!html.includes('aic-thinking'), 'a card that waits holds no thinking line');
 });
 
+// The values of a waiting call as the card draws them.
+function drawnValues(values: unknown[], locale: Locale) {
+  const call = { ...CALL, arguments: { ...values } };
+  const html = drawn({ call, approval: { status: 'pending' }, decide }, { locale });
+  return [...html.matchAll(/<dd>(.*?)<\/dd>/g)].map((match) => match[1].replaceAll('&quot;', '"'));
+}
+
+test('on an Arabic or Hebrew page Latin words, signed numbers and numbers in groups read from left to right', () => {
+  const texts = [
+    '12 Rue Didouche Mourad', '12 900 DA', '+213 555 12 34 56', '0555 - 12 34 56', '(555) 123-4567', '**** 4242',
+    '+213555123456', '•••• 4242',
+  ];
+  const values = [...texts, -5, { city: 'Oran', zip: 31000 }];
+  const expected = [...texts, '-5', '{"city":"Oran","zip":31000}'].map((text) => `<bdi dir="ltr">${text}</bdi>`);
+  assert.deepEqual(drawnValues(values, 'ar'), expected);
+  assert.deepEqual(drawnValues(values, 'he'), expected);
+});
+
+test('on an Arabic or Hebrew page every other value reads as the page does', () => {
+  const values = [
+    'Samsung هاتف 128GB أسود', 'WhatsApp: اتصل بي بعد 18:00 من فضلك.', 'iPhone 15 שחור עם מטען 20W.', '+٢١٣ ٥٥٥ ١٢ ٣٤',
+    '249 ₪', '1,250.00 ₪', '38, 40, 42', '10:00 - 12:00', '2026-12-22 14:30', '2026-12-22 9:30',
+    // A date as the browser writes it in Arabic, with a right to left mark before each slash.
+    '22\u200f/12\u200f/2026',
+  ];
+  assert.deepEqual(drawnValues(values, 'ar'), values);
+  assert.deepEqual(drawnValues(values, 'he'), values);
+});
+
+test('on an English page every value reads as the page does, a phone number or a price before Arabic included', () => {
+  const values = ['+213 555 12 34 56 (واتساب)', '12 900 دج', 'شارع ديدوش مراد، 12', '+213 555 12 34 56'];
+  assert.deepEqual(drawnValues(values, 'en'), values);
+});
+
 test('a card\'s buttons come in disabled, so a click meant for the card before answers nothing', () => {
   const html = drawn({ approval: { status: 'pending', offersKind: true }, decide });
   const disabled = [...html.matchAll(/<button[^>]*disabled=""[^>]*>([^<]*)<\/button>/g)].map((match) => match[1]);
@@ -78,6 +113,18 @@ test('a card shows an argument that is null, an empty text or a text of spaces, 
   const html = drawn({ call, approval: { status: 'pending', offersKind: true }, decide });
   const fields = [...html.matchAll(/<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map((match) => `${match[1]} ${match[2]}`);
   assert.deepEqual(fields, ['order 7', 'amount null', 'note &quot;&quot;', 'reason &quot;  &quot;']);
+});
+
+test('the thinking line shows unless a card that waits or the line of a running tool takes its place', () => {
+  const thinks = (activity: Partial<ToolActivity>) => drawn(activity).includes('aic-thinking');
+  const ticket = { id: 'c1', approver: 'Dana', expiresAt: 0 };
+  assert.ok(thinks({ visible: false }), 'a tool the site hides runs without a line');
+  assert.ok(thinks({ visible: false, approval: { status: 'approved' } }));
+  assert.ok(thinks({ approval: { status: 'cosigning', ticket } }), 'the answer goes on while a second person decides');
+  assert.ok(thinks({ approval: { status: 'pending' } }), 'a card Stop left unanswered waits for nothing');
+  assert.ok(!thinks({ visible: false, approval: { status: 'pending' }, decide }));
+  assert.ok(!thinks({ approval: { status: 'pending', checking: true } }), 'the second factor is being checked');
+  assert.ok(!thinks({}));
 });
 
 test('a card a site\'s rule asks for offers no "always approve", and a site draws its own details', () => {

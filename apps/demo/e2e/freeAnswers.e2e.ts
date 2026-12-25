@@ -48,7 +48,8 @@ test.describe('a visitor signed in to nothing', () => {
     await asVisitorBrowser(page);
     await page.goto(`/?module=inline&siteKey=${SITE_KEY}`);
     await expect(page.locator('.aic-free-intro')).toHaveText(
-      'This site answers your first questions for free. No sign in needed.');
+      'This site answers your first few questions for free, with no sign in. Free AI models write the answers, and '
+      + 'their providers may use your question for training.');
     await shot(page, 'empty');
     await useTheFreeAnswers(page);
 

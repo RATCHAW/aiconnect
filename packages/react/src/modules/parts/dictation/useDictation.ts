@@ -188,7 +188,7 @@ export function useDictation(dictation: Dictation | null, onFinal: (text: string
     status('opening');
     const current = newRecording();
     recording.current = current;
-    const language = dictationLanguage(locale, navigator.languages);
+    const language = dictationLanguage(locale, navigator.languages, document.documentElement.lang);
     const options = {
       dictation, language, onFrame, onOpen: () => status('listening'), write, fail,
       autoStop: () => autoStop.current(),

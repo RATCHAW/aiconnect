@@ -3,9 +3,10 @@
   The bookshop as a plain HTML page, the way a WordPress page or any site without React adds AI
   Connect: one script tag defines <aiconnect-chat> and <aiconnect-search>, and each element reads
   the shop's tools from its MCP server at /api/mcp, and `credit` draws the TensorPass credit at its
-  foot. Every form is on this page. `?lang=` sets the language of every element, such as `?lang=fr`,
-  `?lang=he` or `?lang=ar-EG`. Hebrew and Arabic lay the page out right to left. `?theme=dark` sets the
-  dark theme.
+  foot. The books an answer names show under it as the shop's own cards, drawn by the
+  `renderToolResults` property and styled by this page. Every form is on this page. `?lang=` sets the
+  language of every element, such as `?lang=fr`, `?lang=he` or `?lang=ar-EG`. Hebrew and Arabic lay the
+  page out right to left. `?theme=dark` sets the dark theme.
 -->
 <html lang="en">
   <head>
@@ -71,6 +72,31 @@
         font-size: 20px;
       }
 
+      .books {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .books li {
+        display: grid;
+        padding: 10px 14px;
+        border: 1px solid var(--aic-border);
+        border-inline-start: 6px solid var(--cover);
+        border-radius: 10px;
+        background: var(--aic-surface);
+        color: var(--aic-ink);
+        font-size: 15px;
+      }
+
+      .books span {
+        color: var(--aic-muted);
+        font-size: 14px;
+      }
+
       @media (max-width: 640px) {
         header,
         main {
@@ -122,6 +148,34 @@
       if (params.get('theme') === 'dark') {
         document.documentElement.dataset.aicTheme = 'dark';
       }
+
+      // The books the catalog search found that the answer names, as a list of the shop's cards, or null for none.
+      // The catalog's words enter the page as text, never as HTML.
+      const bookCards = (turn) => {
+        const found = turn.tools
+          .filter(({ call, result }) => call.name === 'search_books' && result && !result.startsWith('Tool error:'))
+          .flatMap(({ result }) => JSON.parse(result));
+        const books = new Map(found.filter(({ title }) => turn.answer.includes(title)).map((book) => [book.title, book]));
+        if (books.size === 0) {
+          return null;
+        }
+        const list = document.createElement('ul');
+        list.className = 'books';
+        for (const { title, author, cover } of books.values()) {
+          const card = document.createElement('li');
+          card.style.setProperty('--cover', cover);
+          const name = document.createElement('b');
+          name.textContent = title;
+          const by = document.createElement('span');
+          by.textContent = author;
+          card.append(name, by);
+          list.append(card);
+        }
+        return list;
+      };
+      document.querySelectorAll('aiconnect-chat, aiconnect-search').forEach((element) => {
+        element.renderToolResults = bookCards;
+      });
     </script>
   </body>
 </html>

@@ -23,6 +23,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**', '**/node_modules/**', '**/.tmp/**', '**/test-results/**',
+      // What next build writes in the Next.js example.
+      '**/.next/**', '**/next-env.d.ts',
       // The Web Components script the WordPress plugin copies from packages/elements/dist before it ships.
       'integrations/wordpress/aiconnect/assets/**',
     ],

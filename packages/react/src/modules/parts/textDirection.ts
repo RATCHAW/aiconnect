@@ -14,7 +14,7 @@ const LETTER = /\p{L}/u;
 // Arabic, Syriac, Thaana, N'Ko and their presentation forms, and above U+FFFF the historic and living scripts of
 // U+10800 to U+10FFF, such as Hanifi Rohingya and Yezidi, and of U+1E800 to U+1EFFF, such as Adlam and Mende
 // Kikakui, which only a pattern with the `u` flag reads as one letter.
-const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+export const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
 
 /** `rtl` or `ltr` from the first letter of the text, or undefined for a text with no letter, such as numbers. */
 export function firstStrongDirection(text: string): Direction | undefined {

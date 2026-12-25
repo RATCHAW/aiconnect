@@ -3,7 +3,8 @@
 // root keeps the page's own element styles out of the module, while the page's --aic-* tokens reach
 // in by inheritance. The `approval` property takes a whole approval policy, with rules whose `when` is a function and
 // the site's `verifyAction` and `requestCosign` for its `verify` and `cosign` rules, and wins over the `approval`
-// attribute, which takes a mode alone. A child the page gives `slot="footer"` is drawn
+// attribute, which takes a mode alone. The `renderToolResults` property draws a turn's tool results as the page's own
+// cards (pageResults.tsx). A child the page gives `slot="footer"` is drawn
 // at the module's foot, under the question box, with the page's own styles, before the TensorPass credit the
 // `credit` attribute draws.
 // Every element of the page shares one connection to the visitor's AI.
@@ -19,18 +20,22 @@ import hostStyles from './host.css';
 import { elementProps, localeOf } from './moduleAttributes.ts';
 import { MOUNT_CLASS } from './mount.ts';
 import { pageClient } from './pageClient.ts';
+import { pageResults } from './pageResults.tsx';
+import type { RenderPageResults } from './pageResults.tsx';
 import { addPageTokens } from './pageTokens.ts';
 
-// The props every element gives its module: its attributes, the `tools` and `approval` properties and its footer.
+// The props every element gives its module: its attributes, its properties and its footer.
 export type SharedProps = AiModuleProps;
 
 // The properties a page may set before this script defines the element, which the element then takes over.
-const PROPERTIES = ['tools', 'approval'] as const;
+const PROPERTIES = ['tools', 'approval', 'renderToolResults'] as const;
 
 export abstract class ModuleElement extends HTMLElement {
   #root: Root | null = null;
   #tools: ToolSource | undefined;
   #approval: ApprovalSetting | undefined;
+  #renderToolResults: RenderPageResults | undefined;
+  #results: AiModuleProps['renderToolResults'];
   readonly #mount: HTMLDivElement;
   // Draws the module again when the page adds or removes its footer child.
   readonly #children = new MutationObserver(() => this.render());
@@ -62,6 +67,18 @@ export abstract class ModuleElement extends HTMLElement {
 
   set approval(setting: ApprovalSetting | undefined) {
     this.#approval = setting;
+    this.render();
+  }
+
+  // Draws a turn's tool results as the page's own cards, under the answer: `(turn, { attachments })` gives a DOM node,
+  // or null to draw nothing.
+  get renderToolResults(): RenderPageResults | undefined {
+    return this.#renderToolResults;
+  }
+
+  set renderToolResults(render: RenderPageResults | null | undefined) {
+    this.#renderToolResults = render ?? undefined;
+    this.#results = render ? pageResults(this, render) : undefined;
     this.render();
   }
 
@@ -98,7 +115,9 @@ export abstract class ModuleElement extends HTMLElement {
   }
 
   #props(): SharedProps {
-    return elementProps(this, { tools: this.#tools, approval: this.#approval, footer: this.#footer() });
+    return elementProps(this, {
+      tools: this.#tools, approval: this.#approval, renderToolResults: this.#results, footer: this.#footer(),
+    });
   }
 
   protected render(): void {

@@ -124,6 +124,20 @@ test('a list takes the direction of the text above it, so its numbers stay in on
   assert.match(draw('- 42\n- שקט'), /<ul dir="rtl">/);
 });
 
+test('a phone number and a price written with spaces keep their order in an Arabic answer', () => {
+  const draw = (text: string) => renderToStaticMarkup(createElement(parts.PartsProvider, {
+    locale: 'ar',
+    children: createElement(parts.AnswerText, { text, streaming: false, linkAllowed: NO_LINKS }),
+  }));
+  const isolated = (text: string) => [...draw(text).matchAll(/<bdi>(.*?)<\/bdi>/g)].map((match) => match[1]);
+  assert.deepEqual(isolated('اتصل بنا على 0555 12 34 56، السعر 12 900 دج.'), ['0555 12 34 56', '12 900']);
+  assert.match(draw('السعر 12 900 دج.'), /<p>السعر <bdi>12 900<\/bdi> دج\.<\/p>/);
+  assert.match(draw('الهاتف: **اتصل على +213555123456**'), /<strong>اتصل على <bdi>\+213555123456<\/bdi><\/strong>/);
+  assert.deepEqual(isolated('| الاسم | الهاتف |\n|---|---|\n| سعاد | 0555 12 34 56 |'), ['0555 12 34 56']);
+  assert.deepEqual(isolated('**WhatsApp** : *0555 12 34 56*، **الهاتف** : *0666 12 34 56*'), ['0666 12 34 56']);
+  assert.match(draw('يصل الطلب خلال 5 أيام.'), /<p>يصل الطلب خلال 5 أيام\.<\/p>/);
+});
+
 test('a tool still working when the visitor stopped the answer shows as stopped, not running', () => {
   const call = { id: 'c1', name: 'search', arguments: { query: 'calm reads' } };
   const turn: ChatTurn = { question: 'Which book next?', answer: '', tools: [{ call, result: null }] };
